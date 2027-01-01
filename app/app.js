@@ -654,27 +654,32 @@ function rodaSongs(){const out=[],G=VOLTAS[rV==='s'?'s':rV].g.slice(rV==='s'?4:0
     for(let i=0;i+G.length<=C.length;i++){const k=(C[i][0]-G[0][0]+12)%12;if(G.every(([a,q],j)=>C[i+j][0]===(k+a)%12&&(C[i+j][1]===q||q===''&&C[i+j][1]==='7'&&j>0)))hit[k]=(hit[k]||0)+1}
     const b=Object.entries(hit).sort((x,y)=>y[1]-x[1])[0];if(b)out.push({s,k:+b[0]})}return out}
 // ---- afinador
-let tS=[0,0,0,0],tH=0;
-function tunUI(){const o=EAR.on();$('tG').hidden=o||!navigator.mediaDevices?.getUserMedia;$('tM').hidden=!o;if(o&&!$('tN').textContent)$('tN').textContent='Toque uma corda'}
-// mostrador: centésimos de semitom (100 = uma casa). O miolo é largo e as pontas são comprimidas, para a agulha não bater no fim à toa
-const AGU=c=>50+46*Math.tanh(c/75);let tU=-1;
-const tunK=()=>{$('tK').innerHTML=[0,1,2,3].map(i=>`<span class="${tS[i]?'on':''}${tU===i?' at':''}">${4-i}ª ${NN[i]}${tS[i]?' ✓':''}</span>`).join('')};
-async function tunGo(){try{await EAR.start();st.ear=1;save()}catch(e){ask('','Sem o microfone','Libere o microfone para este site no navegador. Ou afine de ouvido, tocando nas cordas abaixo.','Entendi',()=>{},'Fechar');return}
-  tS=[0,0,0,0];tU=-1;$('tN').textContent='';tunUI();$('tL').querySelectorAll('u').forEach(u=>u.style.left=AGU(+u.dataset.c)+'%');tunK();$('tH').textContent='';$('tI').style.left='50%';
-  let H=[],last=0,low=1,t0=0,sm=null,far=0,okT=0;
-  const clr=()=>{H=[];sm=null;far=0;okT=0};
-  EAR.tune((f,e)=>{if(scr!=='tuner')return;const n=performance.now();if(f<0){clr();last=0;return}
-    if(e!=null){if(e>low*1.9&&n-t0>250){t0=n;clr();tU=-1;low=e}low=Math.min(Math.max(e,1e-4),low*1.03+1e-5)}      // palhetada nova: solta a corda travada
-    if(!f){if(last&&n-last>1800){$('tI').classList.add('off')}return}
-    if(n-t0<170)return;                                                                                      // o começo da nota sai sempre um pouco alto
-    const m=69+12*Math.log2(f/440);H.push(m);if(H.length>7)H.shift();if(H.length<3)return;const md=H.slice().sort((a,b)=>a-b)[H.length>>1];
-    let s=0;OPEN.forEach((o,i)=>{if(Math.abs(o-md)<Math.abs(OPEN[s]-md))s=i});if(tU<0)tU=s;else if(s!==tU){if(++far<9)return;tU=s;sm=null;far=0}else far=0;                     // outra corda vibrando junto não conta
-    sm=sm==null||Math.abs(md-sm)>.6?md:sm+(md-sm)*.35;last=n;const c=(sm-OPEN[tU])*100,a=Math.abs(c),ok=a<=(tS[tU]?6:4);
-    const I=$('tI');I.classList.remove('off');I.style.left=AGU(c)+'%';I.classList.toggle('ok',ok);
-    $('tN').textContent=`${4-tU}ª corda (${NN[tU]})`;const r=Math.round(c);$('tH').textContent=ok?'0':(r>0?'+':'−')+Math.abs(r);
-    $('tC').textContent=ok?'Afinada!':a>350?'Está longe. Veja se é esta corda mesmo':c<0?(a<=12?'Quase! Aperte só um tiquinho':a<=40?'Baixa. Aperte um pouco':'Bem baixa. Aperte devagar'):(a<=12?'Quase! Afrouxe só um tiquinho':a<=40?'Alta. Afrouxe um pouco':'Bem alta. Afrouxe devagar');
-    if(ok){okT=okT||n;if(n-okT>350&&!tS[tU]){tS[tU]=1;navigator.vibrate?.(40);if(tS.every(Boolean))$('tC').textContent='As quatro cordas estão afinadas!'}}else{okT=0;if(a>12)tS[tU]=0}tunK()});
-}
+let tS=[0,0,0,0],tA=-1,tU=-1,tTr=[],tRf=0,tPos=null,tAlvo=null,tVis=0;
+const TN=['Ré','Sol','Si','Ré'];
+// mostrador: centésimos de semitom (100 = uma casa). O miolo é largo e as pontas são comprimidas
+const AGU=c=>.5+.46*Math.tanh(c/60);
+function tunUI(){const o=EAR.on();$('tG').hidden=o||!navigator.mediaDevices?.getUserMedia;$('tM').classList.toggle('off',!o);$('tAu').className=tA<0?'on':'';$('tAu').setAttribute('aria-pressed',tA<0);$('tAu').innerHTML=`<i></i>Automático`;
+  if(!o){$('tN').textContent='';$('tH').textContent='';$('tC').textContent='Toque numa corda para ouvir o som certo dela.'}else if(tU<0||tA>=0)tunTx(null)}
+function tunTx(c,ok){const i=tA>=0?tA:tU;$('tN').textContent=i<0?'':TN[i];$('tH').textContent=i<0?'':`${4-i}ª corda${c==null?'':ok?'':' · '+(c>0?'+':'−')+Math.abs(Math.round(c))}`;const a=Math.abs(c),e=$('tC');
+  e.className=c==null?'':ok?'ok':c<0?'bx':'al';e.textContent=c==null?(i<0?'Toque uma corda solta':`Toque a ${4-i}ª corda solta`):ok?(tS.every(Boolean)?'As quatro cordas estão afinadas!':'Afinada!'):a>250&&tA<0?'Muito longe. Toque na corda certa aqui embaixo':c<0?(a<=15?'Aperte só um pouquinho':'Aperte a corda'):(a<=15?'Afrouxe só um pouquinho':'Afrouxe a corda')}
+// a mão do cavaquinho: 4ª e 3ª de um lado, 2ª e 1ª do outro
+function tunK(){const P=[[0,1],[0,0],[1,0],[1,1]];$('tB').innerHTML=`<svg viewBox="0 0 120 190" aria-hidden="true"><path d="M34 190V150L22 128V34Q22 10 60 10T98 34V128L86 150V190Z" fill="#6d3c1b" stroke="#3a1e0c" stroke-width="2"/><rect x="32" y="150" width="56" height="5" fill="#efe3cd"/>${P.map(([x,y],i)=>{const cx=x?83:37,cy=y?104:52,on=i===(tA>=0?tA:tU);return`<path d="M${42+i*12} 190V152L${cx+(x?-3:3)} ${cy}" fill="none" stroke="${on?'#ffb84d':tS[i]?'#7fe0a0':'#d9c9ae'}" stroke-width="${on?3.4:2.4-i*.3}"/><circle cx="${cx}" cy="${cy}" r="6" fill="#cfd6d3"/>`}).join('')}</svg>`+P.map(([x,y],i)=>`<button data-tk="${i}" class="k${i}${i===(tA>=0?tA:tU)?' at':''}${tS[i]?' ok':''}" aria-label="${4-i}ª corda, ${TN[i]}${tS[i]?', afinada':''}"><b>${TN[i]}</b><small>${tS[i]?'✓':4-i+'ª'}</small></button>`).join('')}
+// ponteiro com rastro: mostra de onde a corda veio e para onde está indo
+function tunDraw(){const cv=$('tL');if(scr!=='tuner'){tRf=0;return}tRf=requestAnimationFrame(tunDraw);const d=devicePixelRatio||1,w=cv.clientWidth,h=cv.clientHeight;if(!w)return;if(cv.width!==Math.round(w*d)){cv.width=Math.round(w*d);cv.height=Math.round(h*d)}const g=cv.getContext('2d');g.setTransform(d,0,0,d,0,0);g.clearRect(0,0,w,h);
+  const n=performance.now(),y0=34,z0=AGU(-6)*w,z1=AGU(6)*w,ok=tAlvo!=null&&Math.abs(tAlvo)<=(tVis?10:6);g.fillStyle=ok&&tAlvo!=null?'#1f6b45':'#173328';g.fillRect(z0,0,z1-z0,h);g.fillStyle='#2c4039';for(const c of[-100,-50,-25,25,50,100])g.fillRect(AGU(c)*w-.5,0,1,h);g.fillStyle='#7fe0a0';g.fillRect(w/2-1,0,2,h);
+  if(tAlvo!=null){tPos=tPos==null?tAlvo:tPos+(tAlvo-tPos)*.22;const u=tTr[tTr.length-1];if(!u||n-u[0]>30)tTr.push([n,tPos])}
+  tTr=tTr.filter(x=>n-x[0]<3600);g.lineWidth=3;g.lineCap='round';for(let k=1;k<tTr.length;k++){const[a,b]=tTr[k-1],[c,e]=tTr[k];if(c-a>160)continue;g.globalAlpha=Math.max(0,1-(n-c)/3600)*.8;g.strokeStyle=Math.abs(e)<=6?'#7fe0a0':'#ff8a1f';g.beginPath();g.moveTo(AGU(b)*w,y0+(n-a)*(h-y0)/3600);g.lineTo(AGU(e)*w,y0+(n-c)*(h-y0)/3600);g.stroke()}g.globalAlpha=1;
+  if(tPos!=null){const x=AGU(tPos)*w;g.globalAlpha=tAlvo==null?.35:1;g.fillStyle=ok?'#7fe0a0':'#ff8a1f';g.beginPath();g.arc(x,y0-12,13,0,7);g.fill();g.beginPath();g.moveTo(x-7,y0-2);g.lineTo(x+7,y0-2);g.lineTo(x,y0+8);g.fill();if(ok){g.strokeStyle='#07110f';g.lineWidth=3;g.beginPath();g.moveTo(x-5,y0-12);g.lineTo(x-1,y0-8);g.lineTo(x+6,y0-16);g.stroke()}g.globalAlpha=1}}
+async function tunGo(){try{await EAR.start();st.ear=1;save()}catch(e){tunUI();ask('','Sem o microfone','Libere o microfone para este site no navegador. Ou afine de ouvido, tocando nas cordas desenhadas.','Entendi',()=>{},'Fechar');return}
+  if(scr!=='tuner'){EAR.stop();return}
+  const S=EAR.segue(OPEN);tunGo.S=S;S.alvo(tA);tU=-1;tPos=tAlvo=null;tTr=[];let ok0=0,cur=-2;tunUI();tunK();
+  EAR.seguir(S,r=>{if(scr!=='tuner')return;const n=performance.now();if(r.i<0||r.c==null||!r.on){tAlvo=null;ok0=0;if(r.velho>6000&&cur!==-2){cur=-2;tU=-1;tunTx(null);tunK()}return}
+    if(r.velho>250){tAlvo=null;ok0=0;return}
+    if(r.i!==cur){cur=r.i;tU=r.i;tPos=null;tTr=[];ok0=0;tVis=0;tunK()}
+    tAlvo=r.c;const a=Math.abs(r.c),ok=a<=(tVis?10:6);tVis=ok?1:0;
+    if(ok){ok0=ok0||n;if(n-ok0>380&&!tS[tU]){tS[tU]=1;navigator.vibrate?.(50);tunK()}}else{ok0=0;if(a>20&&tS[tU]){tS[tU]=0;tunK()}}
+    tunTx(r.c,ok)})}
+async function tunSel(k){tA=k;tunGo.S?.alvo(k);tU=-1;tAlvo=tPos=null;tTr=[];tunUI();tunK();if(k<0)return;EAR.quiet(1500);await strOf(k);const L=live;setTimeout(()=>L.forEach(x=>x.g.gain.setTargetAtTime(0,ac.currentTime,.05)),1150)}
 // ---- gravar o som do próprio cavaquinho
 const SP=[[0,0],[0,4],[0,8],[1,0],[1,3],[1,6],[2,0],[2,3],[2,7],[3,0],[3,4],[3,8]].map(([s,f])=>({s,f,m:0}));
 let sG=null,sI=0,sL=[];
@@ -795,7 +800,7 @@ async function corda(c){
       :casa>0&&casa<13?(s[i]?`Saiu a ${casa}ª casa. Aqui é a ${s[i]}ª.`:`Esta fica solta, mas saiu a ${casa}ª casa. Tire o dedo dela.`):'Não saiu a nota certa. Confira se o cavaquinho está afinado.')+(err>3?' Pode pular e voltar depois.':''));act=0;low=1;pa=1;setTimeout(()=>{pa=0},500)};
   ui('Monte o acorde e deixe os dedos parados. Vou escutar uma corda de cada vez.');
   EAR.tune((f,e)=>{if(my!==corda.id||scr!=='game'||j>=ks.length)return;const n=performance.now();if(f<0||pa||e==null){act=0;low=1;return}
-    if(e>.004&&e>low*1.9&&n-t0>350){t0=n;act=1;H=[];low=e}low=Math.min(Math.max(e,1e-4),low*1.03+1e-5);if(!act)return;if(n-t0<160)return;if(f)H.push(69+12*Math.log2(f/440));if(n-t0>640){act=0;ve()}})}
+    if(e>.0009&&e>low*1.6&&n-t0>350){t0=n;act=1;H=[];low=e}low=Math.min(Math.max(e,1e-4),low*1.03+1e-5);if(!act)return;if(n-t0<160)return;if(f)H.push(69+12*Math.log2(f/440));if(n-t0>640){act=0;ve()}})}
 // ---- troca em 1 minuto: quantas vezes a mão vai e volta entre dois acordes
 const parK=(a,b)=>[a,b].sort().join(' ');
 function minI(){if(trava()){verP('Conte as trocas em 1 minuto e veja a sua mão ficar mais rápida.');return}les=null;ref();const s=sabe(),base=[['G','D7'],['C','G'],['C','D7'],['Am','D7'],['E7','Am'],['G','E7'],['A7','D'],['G7','C'],['Em','A7'],['Bm','Em'],['F#m','Bm']],l=lenta();let P1=base.filter(([a,b])=>s.includes(a)&&s.includes(b));if(!P1.length)P1=[base[0]];if(l)P1=[l,...P1.filter(p=>parK(...p)!==parK(...l))];P1=P1.slice(0,5);
@@ -960,7 +965,7 @@ const R={
   som(){somUI()},
   raiox(){rxUI()},
   badges(){const t=total0(),nx=RK.find(x=>x[0]>t);$('bT').textContent=rank(t);$('bD').textContent=nx?`Faltam ${nx[0]-t} estrelas para o nível ${nx[1]}.`:'Você chegou ao topo.';$('bL').innerHTML=MD.map(m=>{const o=st.md?.[m[0]];return`<div class="md${o?' on':''}"><svg viewBox="0 0 100 100" aria-hidden="true">${medal(o?'#ffb84d':'#2a3a35',o?'#b8641a':'#1b2925')}</svg><b>${m[0]}</b><small>${m[1]}</small></div>`}).join('')},
-  tuner(){tunUI();$('tB').innerHTML=[[74,'Ré (fina)'],[71,'Si'],[67,'Sol'],[62,'Ré (grossa)']].map(([m,t],i)=>`<button data-m="${m}" style="display:flex;justify-content:space-between;align-items:center;min-height:62px;margin-bottom:8px"><span>${i+1}ª corda</span><b style="font-size:22px;color:var(--gold)">${t}</b></button>`).join('')}
+  tuner(){tS=[0,0,0,0];tA=tU=-1;tPos=tAlvo=null;tTr=[];tunUI();tunK();if(!tRf)tunDraw();if(st.ear&&!EAR.on())tunGo();else if(EAR.on())tunGo()}
 };
 let scr='';
 const cap=t=>t[0].toUpperCase()+t.slice(1);
@@ -1024,7 +1029,7 @@ document.addEventListener('click',e=>{const t=q=>e.target.closest(q);let b;
   else if(b=t('[data-n]')){const n=ND.find(x=>x.id===b.dataset.n),x=nextN();if(!n)return;if(got(n)||n===x||!x||n.w)runN(n);else ask('','Pular para este desafio?','Os anteriores preparam a mão para ele. O recomendado agora é: '+ttl(x)+'.','Seguir a trilha',()=>runN(x),'Pular mesmo assim',()=>runN(n))}});
 document.querySelectorAll('[data-back]').forEach(b=>b.innerHTML=ic('back'));$('og').innerHTML=ic('gear');$('obK').innerHTML=ic('back');
 $('nav').innerHTML=[['home','home','Trilha'],['songs','play','Músicas'],['tools','fork','Treino'],['perfil','user','Perfil']].map(([g,i,t])=>`<button data-go="${g}">${ic(i)}${t}</button>`).join('');
-document.addEventListener('visibilitychange',()=>{if(document.hidden){if(on){halt();goUI()}EAR.stop()}else if(scr==='learn'||scr==='play'&&mode==='me')earGo()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){if(on){halt();goUI()}EAR.stop()}else if(scr==='tuner'){if(st.ear)tunGo();else tunUI()}else if(scr==='learn'||scr==='play'&&mode==='me')earGo()});
 const ro=new ResizeObserver(()=>{if(scr==='play'&&names[cur])neck($('neck'),names[cur],K,shape(names[cur]))});ro.observe($('neck'));
 if(SITE&&'serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 let inst0=null;const alone=matchMedia('(display-mode:standalone)').matches||navigator.standalone,ios=/iphone|ipad/i.test(navigator.userAgent);
@@ -1046,7 +1051,7 @@ $('pfD').onclick=()=>{if(st.as?.plano==='mensal'&&st.as.estado==='ativa'){ask(''
 $('tRv').onclick=()=>{if(podeRev())revisao('tools');else ask('','Ainda é cedo','A revisão abre depois das três primeiras lições e de dois acordes.','Ir para a trilha',()=>show('home'),'Fechar')};$('tMi').onclick=minI;$('lbG').onclick=()=>lembrete($('lbT').value||'19:00');$('pfT').onclick=()=>ask('','Refazer o teste de nível?','Ele muda o ponto de partida da trilha. O que você já fez continua feito.','Fazer o teste',teste,'Cancelar');$('pfP').onclick=()=>compart(rank(total0()),'Meu nível no cavaquinho');
 $('pfE').onclick=()=>{const n=prompt('Como quer ser chamado?',st.name||'');if(n!=null){st.name=n.trim().slice(0,24);save();R.perfil()}};
 $('uX').onclick=()=>upd(null);$('plG').onclick=assina;document.querySelectorAll('#plL [data-c]').forEach(e=>e.insertAdjacentHTML('afterbegin',ic('ok')));$('plF').onclick=back;$('plC').onclick=()=>cancela(0);$('plR').onclick=()=>cancela(1);
-$('tG').onclick=tunGo;$('oG').onclick=somGo;$('oH').onclick=()=>hearC('G');$('oU').onclick=()=>{st.som=st.som===0?1:0;save();buf=null;somUI()};$('oE').onclick=somSend;$('mG').onclick=mGo;$('mR').oninput=()=>mSet(+$('mR').value);$('mL').onclick=()=>mSet(mB-1);$('mU').onclick=()=>mSet(mB+1);$('mZ').onclick=()=>{mS=!mS;mUI()};
+$('tG').onclick=tunGo;$('tAu').onclick=()=>tunSel(-1);$('tB').onclick=e=>{const b=e.target.closest('[data-tk]');if(b)tunSel(+b.dataset.tk)};$('oG').onclick=somGo;$('oH').onclick=()=>hearC('G');$('oU').onclick=()=>{st.som=st.som===0?1:0;save();buf=null;somUI()};$('oE').onclick=somSend;$('mG').onclick=mGo;$('mR').oninput=()=>mSet(+$('mR').value);$('mL').onclick=()=>mSet(mB-1);$('mU').onclick=()=>mSet(mB+1);$('mZ').onclick=()=>{mS=!mS;mUI()};
 $('mA').onclick=()=>{const t=performance.now();mP=mP.filter(x=>t-x<2500);mP.push(t);if(mP.length>2)mSet(60000*(mP.length-1)/(t-mP[0]))};
 const rGo=m=>{const C=volta(rV,rK),L=[...C,...C,...(C.length<8?[...C,...C]:[])];stage={ty:m==='auto'?'loop':'e',back:'roda',cb:(k,d)=>ask('',m==='auto'?'Volta completa!':'Muito bem!',d||'Repita até a mão ir sozinha. Depois mude de tom.','De novo',()=>rGo(m),'Subir um tom',()=>{rK=(rK+2)%12;rGo(m)},'Voltar',()=>{stage=null;show('roda')})};if(m==='auto')speed=.8;const s0=stage;playCh(`${VOLTAS[rV].n} de ${SH[rK]}${rV==='m'?'m':''}`,L,m);stage=s0};
 $('rA').onclick=()=>rGo('auto');$('rE').onclick=()=>rGo('me');queue().then(autoFix);
