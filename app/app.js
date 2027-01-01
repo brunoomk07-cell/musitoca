@@ -402,10 +402,19 @@ const segAt=p=>segs.find(s=>p>=s.a-.05&&p<s.b);
 function go2(t){const[a,b]=lim();t=Math.max(a,Math.min(b-.3,t));done=false;if(mode==='vid'){if(!M)return;if(first)lead=t;else M.seek(t)}else{pos=t;if(on){live.forEach(x=>x.g.gain.setTargetAtTime(0,ac.currentTime,.02));live=[];seek()}}cur=-1;draw()}
 function tline(p){const[a,b]=lim(),x=Math.max(0,Math.min(1,(p-a)/(b-a||1)));const th=$('th');if(th)th.style.left=x*100+'%';if(document.activeElement!==$('tr')||!drag)$('tr').value=p;const t=mmss(p-a);if($('ta').textContent!==t){$('ta').textContent=t;const n=(rep?'Repetindo: ':'')+(segAt(p)?.n||'');$('tn').textContent=n;$('tr').setAttribute('aria-valuetext',t+' '+n)}}
 let drag=false,mem=false,peeks=0;
+// bolinhas dos tempos: uma por tempo do acorde de agora. No último tempo, o próximo acorde acende
+let tpK='',tpN=-1;
+function tempos(i,p){
+  const e=$('tp'),q=60/(S.bpm||74),a=start[i],L=(start[i+1]??total)-a,f=L/q,n=Math.round(f),ok=!manual()&&!isW(i)&&n>=1&&Math.abs(f-n)<.3;
+  let k=-1;if(ok&&p>=a-.12)k=Math.min(n-1,Math.max(0,Math.floor((p-a)/L*n+.02)));
+  const g=n>8?4:n,m=ok?g+'/'+(n>8?Math.floor(Math.max(0,k)/4):0):'';
+  if(m!==tpK){tpK=m;tpN=-2;e.innerHTML=ok?'<i></i>'.repeat(n>8?Math.min(4,n-4*Math.floor(Math.max(0,k)/4)):n):''}
+  if(k!==tpN){tpN=k;const c=n>8&&k>=0?k%4:k;[...e.children].forEach((x,j)=>x.className=j<c?'f':j===c?'on':'');$('nx').classList.toggle('ja',ok&&n>1&&k===n-1&&i+1<names.length)}
+}
 function draw(){
   const p=now();if(mode==='auto')handAt(on?p:-1);let i=0;if(manual())i=Math.max(0,cur);else while(i+1<names.length&&start[i+1]<=p+(mode==='vid'?.12:.02))i++;if(!manual()){tline(p);lineAt(p)}restBar(p);
   if(mode==='vid'&&M&&!first&&!(mic&&!mic.bg)){if(rep&&p>=rep[1]){go2(rep[0]);return}if((blk?p>=W1:p>=total-.35)&&!done){done=true;M.pause();finish();return}}
-  $('cnt').textContent=on&&mode!=='vid'&&p<0?Math.min(4,Math.ceil(-p*S.bpm/60)):mode==='vid'&&isW(i)&&i+1<names.length?Math.ceil(Math.max(0,start[i+1]-p)):'';if(mode==='vid')ahead(p);
+  $('cnt').textContent=on&&mode!=='vid'&&p<0?Math.min(4,Math.ceil(-p*S.bpm/60)):mode==='vid'&&isW(i)&&i+1<names.length?Math.ceil(Math.max(0,start[i+1]-p)):'';if(mode==='vid')ahead(p);tempos(i,p);
   $('belt').style.transform=`translateX(${-(manual()?start[i]:p)*px}px)`;if(i!==cur||!$('nn').textContent)setCur(i);
 }
 let ww=false;
