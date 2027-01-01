@@ -2,7 +2,7 @@
 const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),K='cavaco';
 let st={songs:{},stat:{}};
 // mudança de endereço: o progresso vem do site antigo, e só dele. Nunca passa por cima do que já existe aqui
-if(location.hash.startsWith('#mudou=')){try{const j=JSON.parse(decodeURIComponent(location.hash.slice(7)));let a={};try{a=JSON.parse(localStorage.cavaco1||'{}')}catch(e){}if(new URL(document.referrer).origin==='https://brkconsultoriafinanceira.com.br'&&!a.ob&&!a.xp&&j&&j.songs&&j.stat)localStorage.cavaco1=JSON.stringify(j)}catch(e){}history.replaceState(null,'',location.pathname)}
+if(location.hash.startsWith('#mudou=')){try{const j=JSON.parse(decodeURIComponent(location.hash.slice(7)));let a={};try{a=JSON.parse(localStorage.cavaco1||'{}')}catch(e){}if(['https://brkconsultoriafinanceira.com.br','https://radiancestudio.com.br'].includes(new URL(document.referrer).origin)&&!a.ob&&!a.xp&&j&&j.songs&&j.stat)localStorage.cavaco1=JSON.stringify(j)}catch(e){}history.replaceState(null,'',location.pathname)}
 try{st={...st,...JSON.parse(localStorage.cavaco1||'{}')}}catch(e){}
 let syncT=null;const save=()=>{try{localStorage.cavaco1=JSON.stringify(st)}catch(e){}if(CT.on()){clearTimeout(syncT);syncT=setTimeout(sync,5000)}};
 for(const k in st.songs){const q=st.songs[k];if(q&&(q.vt||q.fx||q.ouv))for(const z of['vt','fx','ouv','sh','bpm','bs','ok'])delete q[z]}
